@@ -11,6 +11,7 @@ import com.idormy.sms.forwarder.App
 import com.idormy.sms.forwarder.core.Core
 import com.idormy.sms.forwarder.server.model.SmsSendData
 import com.idormy.sms.forwarder.service.HttpServerService
+import com.idormy.sms.forwarder.utils.FrpcConfigManager
 import com.xuexiang.xrouter.utils.TextUtils
 import com.xuexiang.xutil.XUtil
 import com.xuexiang.xutil.system.DeviceUtils
@@ -72,6 +73,43 @@ class SmsCommandUtils {
                                 if (Frpclib.isRunning(frpc.uid)) {
                                     Frpclib.close(frpc.uid)
                                 }
+                            }
+                        }
+                    }
+                }
+
+                "frpcconfig" -> {
+                    if (!App.FrpclibInited) {
+                        Log.d(TAG, "还未下载Frpc库")
+                        return false
+                    }
+
+                    GlobalScope.async(Dispatchers.IO) {
+                        when (action) {
+                            "start" -> {
+                                FrpcConfigManager.startFromConfig().subscribe({ result ->
+                                    Log.i(TAG, "FRPC配置启动结果: $result")
+                                }, { error ->
+                                    Log.e(TAG, "FRPC配置启动失败: ${error.message}")
+                                })
+                            }
+                            "stop" -> {
+                                FrpcConfigManager.stopFromConfig().subscribe({ result ->
+                                    Log.i(TAG, "FRPC配置停止结果: $result")
+                                }, { error ->
+                                    Log.e(TAG, "FRPC配置停止失败: ${error.message}")
+                                })
+                            }
+                            "restart" -> {
+                                FrpcConfigManager.restartFromConfig().subscribe({ result ->
+                                    Log.i(TAG, "FRPC配置重启结果: $result")
+                                }, { error ->
+                                    Log.e(TAG, "FRPC配置重启失败: ${error.message}")
+                                })
+                            }
+                            "status" -> {
+                                val configInfo = FrpcConfigManager.getConfigInfo()
+                                Log.i(TAG, "FRPC配置状态: $configInfo")
                             }
                         }
                     }

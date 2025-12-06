@@ -47,6 +47,7 @@ import com.idormy.sms.forwarder.utils.FRONT_CHANNEL_ID
 import com.idormy.sms.forwarder.utils.FRONT_CHANNEL_NAME
 import com.idormy.sms.forwarder.utils.FRONT_NOTIFY_ID
 import com.idormy.sms.forwarder.utils.FRPC_LIB_VERSION
+import com.idormy.sms.forwarder.utils.FrpcConfigManager
 import com.idormy.sms.forwarder.utils.HistoryUtils
 import com.idormy.sms.forwarder.utils.HttpServerUtils
 import com.idormy.sms.forwarder.utils.Log
@@ -65,7 +66,9 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import java.io.BufferedWriter
 import java.io.File
 import java.io.FileWriter
@@ -195,6 +198,21 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
                     FrpclibInited = FileUtils.isFileExists(filesDir.absolutePath + "/libs/libgojni.so") && FRPC_LIB_VERSION == Frpclib.getVersion()
                 } catch (throwable: Throwable) {
                     Log.e("APP", throwable.message.toString())
+                }
+            }
+
+            //加载FRPC配置文件并自动启动
+            if (FrpclibInited) {
+                GlobalScope.async {
+                    try {
+                        FrpcConfigManager.startFromConfig().subscribe({ result ->
+                            Log.i(TAG, "FRPC配置文件自动启动结果: $result")
+                        }, { error ->
+                            Log.e(TAG, "FRPC配置文件自动启动失败: ${error.message}")
+                        })
+                    } catch (e: Exception) {
+                        Log.e(TAG, "FRPC配置文件初始化异常: ${e.message}")
+                    }
                 }
             }
 
